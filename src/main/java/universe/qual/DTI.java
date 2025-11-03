@@ -1,0 +1,13 @@
+package universe.qual;
+
+import java.lang.annotation.*;
+
+/**
+ * This annotation is a marker for DTIs, for which encapsulation should be checked.
+ *
+ * @author Wolfram Pfeifer
+ */
+@Documented
+@Retention(RetentionPolicy.RUNTIME)
+@Target({ElementType.TYPE})
+public @interface DTI {}

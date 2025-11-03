@@ -16,11 +16,12 @@ import universe.qual.Rep;
 import universe.qual.Dom;
 import universe.qual.RepOnly;
 import universe.qual.Self;
+import universe.qual.DTI;
 
 /** Class that declares the AnnotationMirrors used by typecheck and inference */
 public class UniverseAnnotationMirrorHolder {
 
-    public static AnnotationMirror ANY, PEER, REP, LOST, SELF, BOTTOM, PURE, PAYLOAD, REP_ONLY, DOM;
+    public static AnnotationMirror ANY, PEER, REP, LOST, SELF, BOTTOM, PURE, PAYLOAD, REP_ONLY, DOM, DTI;
 
     public static void init(SourceChecker checker) {
         Elements elements = checker.getElementUtils();
@@ -34,5 +35,6 @@ public class UniverseAnnotationMirrorHolder {
         PAYLOAD = AnnotationBuilder.fromClass(elements, Payload.class);
         REP_ONLY = AnnotationBuilder.fromClass(elements, RepOnly.class);
         DOM = AnnotationBuilder.fromClass(elements, Dom.class);
+        DTI = AnnotationBuilder.fromClass(elements, DTI.class);
     }
 }

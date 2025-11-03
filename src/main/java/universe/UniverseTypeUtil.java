@@ -8,11 +8,9 @@ import org.checkerframework.javacutil.TreePathUtil;
 import org.checkerframework.javacutil.TypesUtils;
 
 import java.util.Arrays;
+import java.util.List;
 
-import javax.lang.model.element.Element;
-import javax.lang.model.element.ElementKind;
-import javax.lang.model.element.ExecutableElement;
-import javax.lang.model.element.Modifier;
+import javax.lang.model.element.*;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeKind;
 
@@ -68,6 +66,21 @@ public class UniverseTypeUtil {
             return true;
         }
 
+        return false;
+    }
+
+    public static boolean isDTI(DeclaredType anno) {
+        return anno.toString().equals(universe.qual.DTI.class.getName());
+    }
+
+    public static boolean isDTI(TypeElement enclosingClassElement) {
+        var anns = enclosingClassElement.getAnnotationMirrors();
+
+        for (var an : anns) {
+            if (isDTI(an.getAnnotationType())) {
+                return true;
+            }
+        }
         return false;
     }
 

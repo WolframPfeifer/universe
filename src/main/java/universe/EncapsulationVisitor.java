@@ -9,8 +9,11 @@ import org.checkerframework.framework.type.AnnotatedTypeMirror.AnnotatedExecutab
 import org.checkerframework.framework.util.AnnotatedTypes;
 import org.checkerframework.javacutil.TreePathUtil;
 import org.checkerframework.javacutil.TreeUtils;
+import org.checkerframework.javacutil.TypesUtils;
 
 import javax.lang.model.element.ExecutableElement;
+import javax.lang.model.element.TypeElement;
+import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.TypeKind;
 
 import static universe.UniverseAnnotationMirrorHolder.*;
@@ -54,6 +57,23 @@ public class EncapsulationVisitor extends BaseTypeVisitor<UniverseAnnotatedTypeF
 
     @Override
     public Void visitVariable(VariableTree node, Void p) {
+
+        AnnotatedTypeMirror execType = atypeFactory.getAnnotatedType(node);
+
+        ClassTree classTree = TreePathUtil.enclosingClass(getCurrentPath());
+        TypeElement enclosingClassElement = TreeUtils.elementFromDeclaration(classTree);
+        boolean inDTI = UniverseTypeUtil.isDTI(enclosingClassElement);
+
+        if (TreeUtils.isDeclarationTree(node)) {
+            VariableElement decl = TreeUtils.elementFromDeclaration(node);
+            // fields of peer type are not allowed in DTIs
+            if (decl.getKind().isField() && inDTI
+                && AnnotatedTypes.containsModifier(execType, PEER)) {
+                    checker.reportError(node, "enc.dti.peer.field.forbidden");
+                }
+
+        }
+
         return super.visitVariable(node, p);
     }
 
@@ -73,6 +93,42 @@ public class EncapsulationVisitor extends BaseTypeVisitor<UniverseAnnotatedTypeF
             if (declaredReceiverType != null && !declaredReceiverType.hasAnnotation(SELF)) {
                 checker.reportError(node, "uts.receiver.not.self");
             }
+        }
+
+        /* TODO: additional errors are generated at the moment for default constructor ...
+        boolean isConstructor = TreeUtils.isConstructor(node);
+        var m = TreeUtils.elementFromDeclaration(node);
+        */
+
+        // check for encapsulation: every method inside a DTI must be RepOnly
+        boolean isRepOnly = false;
+        MethodTree enclosingMethod = TreePathUtil.enclosingMethod(getCurrentPath());
+        if (enclosingMethod != null) {
+            var enclosingMethodElement = TreeUtils.elementFromDeclaration(enclosingMethod);
+            isRepOnly = UniverseTypeUtil.isRepOnly(enclosingMethodElement);
+        }
+
+        ClassTree classTree = TreePathUtil.enclosingClass(getCurrentPath());
+        TypeElement enclosingClassElement = TreeUtils.elementFromDeclaration(classTree);
+        boolean isDTI = UniverseTypeUtil.isDTI(enclosingClassElement);
+
+        if (isDTI && !isRepOnly) {
+
+            checker.reportError(node, "enc.dti.reponly.method");
+        }
+
+        // check for encapsulation: parameter types have to be @Payload
+        for (AnnotatedTypeMirror parameter : executableType.getParameterTypes()) {
+            if (!AnnotatedTypes.containsModifier(parameter, PAYLOAD)) {
+                checker.reportError(node, "enc.dti.payload.parameter");
+            }
+        }
+
+        // check for encapsulation: return types have to be @Payload
+        AnnotatedTypeMirror ret = executableType.getReturnType();
+        boolean isClassType = TypesUtils.isClassType(ret.getUnderlyingType());
+        if (isClassType && !AnnotatedTypes.containsModifier(ret, PAYLOAD)) {
+            checker.reportError(node, "enc.dti.payload.return");
         }
 
         return super.visitMethod(node, p);
@@ -184,6 +240,7 @@ public class EncapsulationVisitor extends BaseTypeVisitor<UniverseAnnotatedTypeF
         var receiverTree = TreeUtils.getReceiverTree(node.getMethodSelect());
         if (receiverTree == null) {
             if (isRepOnly && !UniverseTypeUtil.isRepOnly(methodElement)) {
+                // TODO: allow super() here somehow? Otherwise, constructors are impossible ...
                 checker.reportError(node, "uts.reponly.call.self.forbidden", methodType);
             }
 
@@ -217,6 +274,8 @@ public class EncapsulationVisitor extends BaseTypeVisitor<UniverseAnnotatedTypeF
 
         return super.visitMethodInvocation(node, p);
     }
+
+
 
     /**
      * Validate an assignment.
