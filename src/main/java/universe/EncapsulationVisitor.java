@@ -119,7 +119,8 @@ public class EncapsulationVisitor extends BaseTypeVisitor<UniverseAnnotatedTypeF
 
         // check for encapsulation: parameter types have to be @Payload
         for (AnnotatedTypeMirror parameter : executableType.getParameterTypes()) {
-            if (!AnnotatedTypes.containsModifier(parameter, PAYLOAD)) {
+            if (!parameter.getKind().isPrimitive() &&
+                !AnnotatedTypes.containsModifier(parameter, PAYLOAD)) {
                 checker.reportError(node, "enc.dti.payload.parameter");
             }
         }
@@ -128,7 +129,9 @@ public class EncapsulationVisitor extends BaseTypeVisitor<UniverseAnnotatedTypeF
         AnnotatedTypeMirror ret = executableType.getReturnType();
         boolean isClassType = TypesUtils.isClassType(ret.getUnderlyingType());
         if (isClassType && !AnnotatedTypes.containsModifier(ret, PAYLOAD)) {
-            checker.reportError(node, "enc.dti.payload.return");
+            if (!node.getName().toString().equals("<init>")) {
+                checker.reportError(node, "enc.dti.payload.return");
+            }
         }
 
         return super.visitMethod(node, p);
@@ -241,7 +244,9 @@ public class EncapsulationVisitor extends BaseTypeVisitor<UniverseAnnotatedTypeF
         if (receiverTree == null) {
             if (isRepOnly && !UniverseTypeUtil.isRepOnly(methodElement)) {
                 // TODO: allow super() here somehow? Otherwise, constructors are impossible ...
-                checker.reportError(node, "uts.reponly.call.self.forbidden", methodType);
+                if (!methodElement.getSimpleName().toString().equals("<init>")) {
+                    checker.reportError(node, "uts.reponly.call.self.forbidden", methodType);
+                }
             }
 
             return super.visitMethodInvocation(node, p);

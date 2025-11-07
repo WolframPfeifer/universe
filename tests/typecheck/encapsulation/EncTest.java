@@ -9,8 +9,8 @@ class EncTest {
     // :: error: (enc.dti.peer.field.forbidden)
     @Peer Object h;
 
-    // TODO: impossible at the moment
-    // @RepOnly EncTest() {}
+    // it is necessary to write this explicitly at the moment
+    @RepOnly EncTest() {}
 
     @RepOnly void m() {}
 
