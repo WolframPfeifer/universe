@@ -2,7 +2,7 @@
 set -e
 
 export MYDIR=`dirname $0`
-. ./$MYDIR/setup.sh
+. $MYDIR/setup.sh
 
 echo $CLASSPATH
 
