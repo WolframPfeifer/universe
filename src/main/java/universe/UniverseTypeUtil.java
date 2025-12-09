@@ -8,13 +8,13 @@ import org.checkerframework.javacutil.TreePathUtil;
 import org.checkerframework.javacutil.TypesUtils;
 
 import java.util.Arrays;
-import java.util.List;
 
 import javax.lang.model.element.*;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeKind;
 
 import universe.qual.Bottom;
+import universe.qual.DSI;
 
 public class UniverseTypeUtil {
 
@@ -70,7 +70,7 @@ public class UniverseTypeUtil {
     }
 
     public static boolean isDTI(DeclaredType anno) {
-        return anno.toString().equals(universe.qual.DTI.class.getName());
+        return anno.toString().equals(DSI.class.getName());
     }
 
     public static boolean isDTI(TypeElement enclosingClassElement) {

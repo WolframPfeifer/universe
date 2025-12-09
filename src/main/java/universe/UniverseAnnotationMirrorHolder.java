@@ -7,16 +7,7 @@ import org.checkerframework.javacutil.AnnotationBuilder;
 import javax.lang.model.element.AnnotationMirror;
 import javax.lang.model.util.Elements;
 
-import universe.qual.Any;
-import universe.qual.Bottom;
-import universe.qual.Lost;
-import universe.qual.Payload;
-import universe.qual.Peer;
-import universe.qual.Rep;
-import universe.qual.Dom;
-import universe.qual.RepOnly;
-import universe.qual.Self;
-import universe.qual.DTI;
+import universe.qual.*;
 
 /** Class that declares the AnnotationMirrors used by typecheck and inference */
 public class UniverseAnnotationMirrorHolder {
@@ -35,6 +26,6 @@ public class UniverseAnnotationMirrorHolder {
         PAYLOAD = AnnotationBuilder.fromClass(elements, Payload.class);
         REP_ONLY = AnnotationBuilder.fromClass(elements, RepOnly.class);
         DOM = AnnotationBuilder.fromClass(elements, Dom.class);
-        DTI = AnnotationBuilder.fromClass(elements, DTI.class);
+        DTI = AnnotationBuilder.fromClass(elements, DSI.class);
     }
 }

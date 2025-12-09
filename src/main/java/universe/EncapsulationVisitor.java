@@ -100,7 +100,7 @@ public class EncapsulationVisitor extends BaseTypeVisitor<UniverseAnnotatedTypeF
         var m = TreeUtils.elementFromDeclaration(node);
         */
 
-        // check for encapsulation: every method inside a DTI must be RepOnly
+        // check for encapsulation: every method inside a DSI must be RepOnly
         boolean isRepOnly = false;
         MethodTree enclosingMethod = TreePathUtil.enclosingMethod(getCurrentPath());
         if (enclosingMethod != null) {
