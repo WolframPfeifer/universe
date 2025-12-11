@@ -7,17 +7,12 @@ import org.checkerframework.javacutil.AnnotationBuilder;
 import javax.lang.model.element.AnnotationMirror;
 import javax.lang.model.util.Elements;
 
-import universe.qual.Any;
-import universe.qual.Bottom;
-import universe.qual.Lost;
-import universe.qual.Peer;
-import universe.qual.Rep;
-import universe.qual.Self;
+import universe.qual.*;
 
 /** Class that declares the AnnotationMirrors used by typecheck and inference */
 public class UniverseAnnotationMirrorHolder {
 
-    public static AnnotationMirror ANY, PEER, REP, LOST, SELF, BOTTOM, PURE;
+    public static AnnotationMirror ANY, PEER, REP, LOST, SELF, BOTTOM, PURE, PAYLOAD, REP_ONLY, DOM, DTI;
 
     public static void init(SourceChecker checker) {
         Elements elements = checker.getElementUtils();
@@ -28,5 +23,9 @@ public class UniverseAnnotationMirrorHolder {
         SELF = AnnotationBuilder.fromClass(elements, Self.class);
         BOTTOM = AnnotationBuilder.fromClass(elements, Bottom.class);
         PURE = AnnotationBuilder.fromClass(elements, Pure.class);
+        PAYLOAD = AnnotationBuilder.fromClass(elements, Payload.class);
+        REP_ONLY = AnnotationBuilder.fromClass(elements, RepOnly.class);
+        DOM = AnnotationBuilder.fromClass(elements, Dom.class);
+        DTI = AnnotationBuilder.fromClass(elements, DSI.class);
     }
 }

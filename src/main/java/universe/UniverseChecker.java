@@ -16,9 +16,8 @@ import javax.annotation.processing.SupportedOptions;
  * messager.printMessage(javax.tools.Diagnostic.Kind.WARNING, "message");
  */
 @SupportedOptions({"warn"})
-@SupportedLintOptions({"allowLost", "checkOaM", "checkStrictPurity"})
+@SupportedLintOptions({"allowLost", "anyWritable"})
 public class UniverseChecker extends BaseTypeChecker {
-
     @Override
     public void initChecker() {
         super.initChecker();
@@ -27,6 +26,6 @@ public class UniverseChecker extends BaseTypeChecker {
 
     @Override
     protected BaseTypeVisitor<?> createSourceVisitor() {
-        return new UniverseVisitor(this, new UniverseAnnotatedTypeFactory(this, false));
+        return new UniverseVisitor(this, new UniverseAnnotatedTypeFactory(this));
     }
 }

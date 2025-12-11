@@ -3,6 +3,7 @@ package universe;
 import static universe.UniverseAnnotationMirrorHolder.BOTTOM;
 import static universe.UniverseAnnotationMirrorHolder.LOST;
 import static universe.UniverseAnnotationMirrorHolder.REP;
+import static universe.UniverseAnnotationMirrorHolder.DOM;
 
 import com.sun.source.tree.ParameterizedTypeTree;
 import com.sun.source.tree.Tree;
@@ -12,11 +13,8 @@ import org.checkerframework.common.basetype.BaseTypeValidator;
 import org.checkerframework.common.basetype.BaseTypeVisitor;
 import org.checkerframework.framework.type.AnnotatedTypeFactory;
 import org.checkerframework.framework.type.AnnotatedTypeMirror;
-import org.checkerframework.framework.type.AnnotatedTypeParameterBounds;
 import org.checkerframework.framework.util.AnnotatedTypes;
 import org.checkerframework.javacutil.TreeUtils;
-
-import java.util.List;
 
 import javax.lang.model.element.TypeElement;
 
@@ -39,7 +37,8 @@ public class UniverseTypeValidator extends BaseTypeValidator {
         if (checkTopLevelDeclaredOrPrimitiveType) {
             checkImplicitlyBottomTypeError(type, p);
         }
-        checkStaticRepError(type, p);
+
+        checkStaticDomError(type, p);
         // @Peer is allowed in static context
 
         // This will be handled at higher level
@@ -50,22 +49,19 @@ public class UniverseTypeValidator extends BaseTypeValidator {
     @Override
     protected Void visitParameterizedType(
             AnnotatedTypeMirror.AnnotatedDeclaredType type, ParameterizedTypeTree tree) {
-        if (TreeUtils.isDiamondTree(tree)) {
-            return null;
-        }
-        final TypeElement element = (TypeElement) type.getUnderlyingType().asElement();
-        if (checker.shouldSkipUses(element)) {
-            return null;
-        }
+        if (TreeUtils.isDiamondTree(tree)) return null;
 
-        List<AnnotatedTypeParameterBounds> typeParamBounds =
-                atypeFactory.typeVariablesFromUse(type, element);
-        for (AnnotatedTypeParameterBounds atpb : typeParamBounds) {
-            // Previously, here also checks two bounds are not TypeKind.NULL. What's the reason?
-            if (AnnotatedTypes.containsModifier(atpb.getUpperBound(), LOST)
-                    || AnnotatedTypes.containsModifier(atpb.getLowerBound(), LOST)) {
-                checker.reportError(tree, "uts.lost.in.bounds", atpb.toString(), type.toString());
+        final var element = (TypeElement) type.getUnderlyingType().asElement();
+        if (checker.shouldSkipUses(element)) return null;
+
+        var typeParamBounds = atypeFactory.typeVariablesFromUse(type, element);
+        for (var atpb : typeParamBounds) {
+            if (!AnnotatedTypes.containsModifier(atpb.getUpperBound(), LOST)
+                    && !AnnotatedTypes.containsModifier(atpb.getLowerBound(), LOST)) {
+                continue;
             }
+
+            checker.reportError(tree, "uts.lost.in.bounds", atpb.toString(), type.toString());
         }
 
         return super.visitParameterizedType(type, tree);
@@ -73,7 +69,7 @@ public class UniverseTypeValidator extends BaseTypeValidator {
 
     @Override
     public Void visitArray(AnnotatedTypeMirror.AnnotatedArrayType type, Tree tree) {
-        checkStaticRepError(type, tree);
+        checkStaticDomError(type, tree);
         return super.visitArray(type, tree);
     }
 
@@ -82,23 +78,25 @@ public class UniverseTypeValidator extends BaseTypeValidator {
         if (checkTopLevelDeclaredOrPrimitiveType) {
             checkImplicitlyBottomTypeError(type, tree);
         }
+
         return super.visitPrimitive(type, tree);
     }
 
-    private void checkStaticRepError(AnnotatedTypeMirror type, Tree tree) {
-        if (UniverseTypeUtil.inStaticScope(visitor.getCurrentPath())) {
-            if (AnnotatedTypes.containsModifier(type, REP)) {
-                checker.reportError(
-                        tree, "uts.static.rep.forbidden", type.getAnnotations(), type.toString());
-            }
+    private void checkStaticDomError(AnnotatedTypeMirror type, Tree tree) {
+        if (!UniverseTypeUtil.inStaticScope(visitor.getCurrentPath())) return;
+
+        if (AnnotatedTypes.containsModifier(type, REP)) {
+            checker.reportError(
+                tree, "uts.static.rep.forbidden", type.getAnnotations(), type.toString());
+        } else if (AnnotatedTypes.containsModifier(type, DOM)) {
+            checker.reportError(
+                tree, "uts.static.dom.forbidden", type.getAnnotations(), type.toString());
         }
     }
 
     private void checkImplicitlyBottomTypeError(AnnotatedTypeMirror type, Tree tree) {
-        if (UniverseTypeUtil.isImplicitlyBottomType(type)) {
-            if (!type.hasAnnotation(BOTTOM)) {
-                reportInvalidAnnotationsOnUse(type, tree);
-            }
+        if (UniverseTypeUtil.isImplicitlyBottomType(type) && !type.hasAnnotation(BOTTOM)) {
+            reportInvalidAnnotationsOnUse(type, tree);
         }
     }
 }
