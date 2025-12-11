@@ -2,7 +2,7 @@ package typecheck.topol;
 
 import universe.qual.*;
 
-@DTI
+@DSI
 class EncTest {
     @Rep Object f;
     @Payload Object g;
@@ -15,7 +15,12 @@ class EncTest {
     @RepOnly void m() {}
 
     // :: error: (enc.dti.reponly.method)
-    void n() {};
+    void n() {}
+
+    // static methods have no @RepOnly or @Payload restrictions
+    static @Peer Object n2() {
+        return new @Peer Object();
+    }
 
     @RepOnly @Payload Object o(@Payload Object p1, @Payload Object p2) {
         return g;

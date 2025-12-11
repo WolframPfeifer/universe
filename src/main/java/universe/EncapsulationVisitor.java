@@ -12,6 +12,7 @@ import org.checkerframework.javacutil.TreeUtils;
 import org.checkerframework.javacutil.TypesUtils;
 
 import javax.lang.model.element.ExecutableElement;
+import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.element.VariableElement;
 import javax.lang.model.type.TypeKind;
@@ -102,35 +103,38 @@ public class EncapsulationVisitor extends BaseTypeVisitor<UniverseAnnotatedTypeF
 
         // check for encapsulation: every method inside a DSI must be RepOnly
         boolean isRepOnly = false;
+        boolean isStatic = false;
         MethodTree enclosingMethod = TreePathUtil.enclosingMethod(getCurrentPath());
         if (enclosingMethod != null) {
             var enclosingMethodElement = TreeUtils.elementFromDeclaration(enclosingMethod);
             isRepOnly = UniverseTypeUtil.isRepOnly(enclosingMethodElement);
+            isStatic = enclosingMethod.getModifiers().getFlags().contains(Modifier.STATIC);
         }
 
         ClassTree classTree = TreePathUtil.enclosingClass(getCurrentPath());
         TypeElement enclosingClassElement = TreeUtils.elementFromDeclaration(classTree);
         boolean isDTI = UniverseTypeUtil.isDTI(enclosingClassElement);
 
-        if (isDTI && !isRepOnly) {
-
-            checker.reportError(node, "enc.dti.reponly.method");
-        }
-
-        // check for encapsulation: parameter types have to be @Payload
-        for (AnnotatedTypeMirror parameter : executableType.getParameterTypes()) {
-            if (!parameter.getKind().isPrimitive() &&
-                !AnnotatedTypes.containsModifier(parameter, PAYLOAD)) {
-                checker.reportError(node, "enc.dti.payload.parameter");
+        if (!isStatic) {
+            if (isDTI && !isRepOnly) {
+                checker.reportError(node, "enc.dti.reponly.method");
             }
-        }
 
-        // check for encapsulation: return types have to be @Payload
-        AnnotatedTypeMirror ret = executableType.getReturnType();
-        boolean isClassType = TypesUtils.isClassType(ret.getUnderlyingType());
-        if (isClassType && !AnnotatedTypes.containsModifier(ret, PAYLOAD)) {
-            if (!node.getName().toString().equals("<init>")) {
-                checker.reportError(node, "enc.dti.payload.return");
+            // check for encapsulation: parameter types have to be @Payload
+            for (AnnotatedTypeMirror parameter : executableType.getParameterTypes()) {
+                if (!parameter.getKind().isPrimitive() &&
+                    !AnnotatedTypes.containsModifier(parameter, PAYLOAD)) {
+                    checker.reportError(node, "enc.dti.payload.parameter");
+                }
+            }
+
+            // check for encapsulation: return types have to be @Payload
+            AnnotatedTypeMirror ret = executableType.getReturnType();
+            boolean isClassType = TypesUtils.isClassType(ret.getUnderlyingType());
+            if (isClassType && !AnnotatedTypes.containsModifier(ret, PAYLOAD)) {
+                if (!node.getName().toString().equals("<init>")) {
+                    checker.reportError(node, "enc.dti.payload.return");
+                }
             }
         }
 
